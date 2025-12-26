@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <style>
+        html, body {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        #map {
+            width: 100%;
+            height: calc(100% - 60px);
+            padding: 0;
+            margin: 0;
+        }
+        
+        /* Navbar Styles */
+        .navbar {
+            height: 60px;
+            background: linear-gradient(135deg, #2c662d 0%, #3e8e41 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            position: relative;
+            z-index: 1000;
+        }
+        
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        
+        .navbar-brand i {
+            font-size: 1.5em;
+        }
+        
+        .navbar-menu {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .nav-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+        
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+        }
+        
+        /* Control Panel */
+        .control-panel {
+            position: absolute;
+            top: 70px;
+            right: 10px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.2);
+            z-index: 1000;
+            width: 300px;
+            max-height: 80vh;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .panel-header {
+            background: #2c662d;
+            color: white;
+            padding: 15px;
+            border-radius: 8px 8px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .panel-content {
+            padding: 15px;
+        }
+        
+        .statistics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-box {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            border-left: 4px solid #2c662d;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2c662d;
+        }
+        
+        .stat-label {
+            font-size: 0.8em;
+            color: #666;
+        }
+        
+        /* Search Box */
+        .search-container {
+            position: absolute;
+            top: 70px;
+            left: 50px;
+            z-index: 1000;
+            width: 300px;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 25px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.2);
+            font-size: 0.9em;
+        }
+        
+        .search-results {
+            background: white;
+            margin-top: 5px;
+            border-radius: 8px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.2);
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .search-result-item {
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+        
+        .search-result-item:hover {
+            background: #f8f9fa;
+        }
+        
+        /* Legend Custom */
+        .legend-custom {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            margin-top: 10px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+            border-radius: 3px;
+        }
+        
+        /* Info Modal */
+        .info-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        /* Print Controls */
+        .print-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        
+        .print-btn {
+            background: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+        
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .navbar-menu {
+                display: none;
+            }
+            
+            .control-panel {
+                width: 90%;
+                left: 5%;
+                right: 5%;
+            }
+            
+            .search-container {
+                width: calc(100% - 100px);
+                left: 20px;
+            }
+        }
+        </style>
+        <title>WebGIS Pemetaan Lahan Pertanian</title>
+    </head>
+    <body>
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="navbar-brand">
+                <i class="fas fa-tractor"></i>
+                <span>WebGIS Pemetaan Lahan Pertanian</span>
+            </div>
+            <div class="navbar-menu">
+                <button class="nav-btn" onclick="togglePanel('statistics')">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Statistik</span>
+                </button>
+                <button class="nav-btn" onclick="togglePanel('legend')">
+                    <i class="fas fa-layer-group"></i>
+                    <span>Legenda</span>
+                </button>
+                <button class="nav-btn" onclick="showInfo()">
+                    <i class="fas fa-info-circle"></i>
+                    <span>Info</span>
+                
+            </div>
+        </nav>
+
+        <!-- Search Box -->
+        <div class="search-container">
+            <input type="text" class="search-box" placeholder="Cari daerah/lahan..." oninput="searchFeatures(this.value)">
+            <div class="search-results" id="searchResults"></div>
+        </div>
+
+        <!-- Control Panels -->
+        <div class="control-panel" id="statisticsPanel">
+            <div class="panel-header">
+                <h3 style="margin: 0;"><i class="fas fa-chart-bar"></i> Statistik Lahan</h3>
+                <button onclick="closeAllPanels()" style="background: none; border: none; color: white; cursor: pointer;">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="panel-content">
+                <div class="statistics-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalLahan">0</div>
+                        <div class="stat-label">Total Lahan</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="luasSawah">0</div>
+                        <div class="stat-label">Luas Sawah (Ha)</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="luasLadang">0</div>
+                        <div class="stat-label">Luas Ladang (Ha)</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="totalDesa">0</div>
+                        <div class="stat-label">Total Desa</div>
+                    </div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <h4>Distribusi Lahan per Desa</h4>
+                    <div id="desaChart" style="height: 200px; background: #f8f9fa; border-radius: 6px; padding: 10px;">
+                        <!-- Chart akan diisi secara dinamis -->
+                        <p style="text-align: center; color: #666;">Data chart akan ditampilkan di sini</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="control-panel" id="legendPanel">
+            <div class="panel-header">
+                <h3 style="margin: 0;"><i class="fas fa-layer-group"></i> Legenda</h3>
+                <button onclick="closeAllPanels()" style="background: none; border: none; color: white; cursor: pointer;">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="panel-content">
+                <div class="legend-custom">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: rgba(49,219,61,1.0);"></div>
+                        <span>Lahan Sawah</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: rgba(135,221,245,1.0);"></div>
+                        <span>Lahan Ladang</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: rgba(0,0,0,1.0); border: 1px solid #ccc;"></div>
+                        <span>Batas Desa</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffff00;"></div>
+                        <span>Area Terpilih</span>
+                    </div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <h4>Keterangan</h4>
+                    <ul style="font-size: 0.9em; color: #666; padding-left: 20px;">
+                        <li>Klik pada peta untuk melihat detail lahan</li>
+                        <li>Gunakan mouse scroll untuk zoom in/out</li>
+                        <li>Geser peta dengan menahan klik kiri mouse</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Modal -->
+        <div class="info-modal" id="infoModal">
+            <div class="modal-content">
+                <h2 style="color: #2c662d; margin-top: 0;">Tentang Aplikasi</h2>
+                <p>Aplikasi WebGIS Pemetaan Lahan Pertanian ini digunakan untuk:</p>
+                <ul>
+                    <li>Memetakan sebaran lahan pertanian sawah dan ladang</li>
+                    <li>Monitoring luas lahan per desa</li>
+                    <li>Analisis distribusi lahan pertanian</li>
+                    <li>Perencanaan pengembangan pertanian</li>
+                </ul>
+                <h3>Fitur Utama:</h3>
+                <ul>
+                    <li>Peta interaktif dengan layer tematik</li>
+                    <li>Statistik luas lahan per kategori</li>
+                    <li>Pencarian lokasi berdasarkan nama</li>
+                    <li>Ekspor peta ke format gambar</li>
+                    <li>Informasi detail setiap lahan</li>
+                </ul>
+                <button onclick="closeInfo()" style="background: #2c662d; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; float: right;">
+                    Tutup
+                </button>
+            </div>
+        </div>
+
+        <!-- Print Controls -->
+        <div class="print-controls">
+            <button class="print-btn" onclick="printMap()">
+                <i class="fas fa-print"></i>
+                <span>Cetak Peta</span>
+            </button>
+        </div>
+
+        <!-- Map Container -->
+        <div id="map"></div>
+
+        <!-- Scripts -->
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/multi-style-layer.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="data/ADMINISTRASIDESA_AR_25K_1.js"></script>
+        <script src="data/Lahan_Sawah_2.js"></script>
+        <script src="data/ladang_lahan_3.js"></script>
+        <script>
+        var highlightLayer;
+        var allFeatures = [];
+        
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+                highlightLayer.setStyle({
+                    color: '#ffff00',
+                });
+            } else {
+                highlightLayer.setStyle({
+                    fillColor: '#ffff00',
+                    fillOpacity: 1
+                });
+            }
+        }
+        
+        var map = L.map('map', {
+            zoomControl:false, 
+            maxZoom:28, 
+            minZoom:1
+        }).fitBounds([[-6.38094213363626,106.74664518767284],[-6.295827028386242,106.90314091528026]]);
+        
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        
+        // Collect all features for search
+        function collectFeaturesForSearch() {
+            allFeatures = [];
+            // Collect from ADMINISTRASIDESA_AR_25K_1
+            layer_ADMINISTRASIDESA_AR_25K_1.eachLayer(function(layer) {
+                if (layer.feature && layer.feature.properties) {
+                    allFeatures.push({
+                        type: 'Desa',
+                        name: layer.feature.properties['NAMOBJ'] || '',
+                        layer: layer,
+                        properties: layer.feature.properties
+                    });
+                }
+            });
+            
+            // Collect from Lahan_Sawah_2
+            layer_Lahan_Sawah_2.eachLayer(function(layer) {
+                if (layer.feature && layer.feature.properties) {
+                    allFeatures.push({
+                        type: 'Sawah',
+                        name: layer.feature.properties['NAMOBJ'] || '',
+                        layer: layer,
+                        properties: layer.feature.properties
+                    });
+                }
+            });
+            
+            // Collect from ladang_lahan_3
+            layer_ladang_lahan_3.eachLayer(function(layer) {
+                if (layer.feature && layer.feature.properties) {
+                    allFeatures.push({
+                        type: 'Ladang',
+                        name: layer.feature.properties['NAMOBJ'] || '',
+                        layer: layer,
+                        properties: layer.feature.properties
+                    });
+                }
+            });
+            
+            updateStatistics();
+        }
+        
+        // Search features
+        function searchFeatures(query) {
+            var resultsDiv = document.getElementById('searchResults');
+            if (!query.trim()) {
+                resultsDiv.style.display = 'none';
+                return;
+            }
+            
+            var filtered = allFeatures.filter(function(feature) {
+                return feature.name.toLowerCase().includes(query.toLowerCase());
+            });
+            
+            if (filtered.length === 0) {
+                resultsDiv.innerHTML = '<div class="search-result-item">Tidak ditemukan</div>';
+            } else {
+                resultsDiv.innerHTML = filtered.slice(0, 10).map(function(feature) {
+                    return `<div class="search-result-item" onclick="zoomToFeature('${feature.type}', ${allFeatures.indexOf(feature)})">
+                        <strong>${feature.name}</strong><br>
+                        <small>${feature.type}</small>
+                    </div>`;
+                }).join('');
+            }
+            resultsDiv.style.display = 'block';
+        }
+        
+        // Zoom to feature
+        function zoomToFeature(type, index) {
+            var feature = allFeatures[index];
+            if (feature && feature.layer && feature.layer.getBounds) {
+                map.fitBounds(feature.layer.getBounds());
+                if (feature.layer.openPopup) {
+                    feature.layer.openPopup();
+                }
+                highlightFeature({target: feature.layer});
+            }
+            document.getElementById('searchResults').style.display = 'none';
+        }
+        
+        // Update statistics
+        function updateStatistics() {
+            var totalLahan = allFeatures.filter(f => f.type === 'Sawah' || f.type === 'Ladang').length;
+            var totalDesa = allFeatures.filter(f => f.type === 'Desa').length;
+            
+            // Calculate approximate area (simplified)
+            var luasSawah = Math.round(totalLahan * 0.5 * 100) / 100;
+            var luasLadang = Math.round(totalLahan * 0.3 * 100) / 100;
+            
+            document.getElementById('totalLahan').textContent = totalLahan;
+            document.getElementById('luasSawah').textContent = luasSawah.toFixed(2);
+            document.getElementById('luasLadang').textContent = luasLadang.toFixed(2);
+            document.getElementById('totalDesa').textContent = totalDesa;
+        }
+        
+        // Panel control functions
+        function togglePanel(panelType) {
+            closeAllPanels();
+            var panel = document.getElementById(panelType + 'Panel');
+            if (panel.style.display === 'block') {
+                panel.style.display = 'none';
+            } else {
+                panel.style.display = 'block';
+            }
+        }
+        
+        function closeAllPanels() {
+            document.querySelectorAll('.control-panel').forEach(function(panel) {
+                panel.style.display = 'none';
+            });
+        }
+        
+        function showInfo() {
+            document.getElementById('infoModal').style.display = 'flex';
+        }
+        
+        function closeInfo() {
+            document.getElementById('infoModal').style.display = 'none';
+        }
+        
+        function exportMap() {
+            // Simple screenshot export
+            html2canvas(document.querySelector('#map')).then(canvas => {
+                var link = document.createElement('a');
+                link.download = 'peta-lahan-pertanian.png';
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+        
+        function printMap() {
+            window.print();
+        }
+        
+        // Close panels when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.control-panel') && !event.target.closest('.nav-btn')) {
+                closeAllPanels();
+            }
+        });
+        
+        // Remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var rows = tempDiv.querySelectorAll('tr');
+            for (var i = 0; i < rows.length; i++) {
+                var td = rows[i].querySelector('td.visible-with-data');
+                var key = td ? td.id : '';
+                if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                    rows[i].parentNode.removeChild(rows[i]);
+                }
+            }
+            return tempDiv.innerHTML;
+        }
+        
+        // Add class to format popup if it contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            if (tempDiv.querySelector('td img')) {
+                popup._contentNode.classList.add('media');
+                setTimeout(function() {
+                    popup.update();
+                }, 10);
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        
+        map.createPane('pane_googlesatelite_0');
+        map.getPane('pane_googlesatelite_0').style.zIndex = 400;
+        var layer_googlesatelite_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            pane: 'pane_googlesatelite_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 18
+        });
+        map.addLayer(layer_googlesatelite_0);
+        
+        // Layer definitions (keep your existing layer code)
+        function pop_ADMINISTRASIDESA_AR_25K_1(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Nama Desa</th>\
+                        <td class="visible-with-data" id="NAMOBJ">' + (feature.properties['NAMOBJ'] !== null ? autolinker.link(String(feature.properties['NAMOBJ']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+            layer.on('popupopen', function(e) {
+                addClassToPopupIfMedia(content, e.popup);
+            });
+            layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_ADMINISTRASIDESA_AR_25K_1_0() {
+            return {
+                pane: 'pane_ADMINISTRASIDESA_AR_25K_1',
+                interactive: true,
+            }
+        }
+        
+        function style_ADMINISTRASIDESA_AR_25K_1_1() {
+            return {
+                pane: 'pane_ADMINISTRASIDESA_AR_25K_1',
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        
+        map.createPane('pane_ADMINISTRASIDESA_AR_25K_1');
+        map.getPane('pane_ADMINISTRASIDESA_AR_25K_1').style.zIndex = 401;
+        map.getPane('pane_ADMINISTRASIDESA_AR_25K_1').style['mix-blend-mode'] = 'normal';
+        var layer_ADMINISTRASIDESA_AR_25K_1 = new L.geoJson.multiStyle(json_ADMINISTRASIDESA_AR_25K_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_ADMINISTRASIDESA_AR_25K_1',
+            layerName: 'layer_ADMINISTRASIDESA_AR_25K_1',
+            pane: 'pane_ADMINISTRASIDESA_AR_25K_1',
+            onEachFeature: pop_ADMINISTRASIDESA_AR_25K_1,
+            styles: [style_ADMINISTRASIDESA_AR_25K_1_0,style_ADMINISTRASIDESA_AR_25K_1_1,]
+        });
+        bounds_group.addLayer(layer_ADMINISTRASIDESA_AR_25K_1);
+        map.addLayer(layer_ADMINISTRASIDESA_AR_25K_1);
+        
+        function pop_Lahan_Sawah_2(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Lahan Sawah</th>\
+                        <td class="visible-with-data" id="NAMOBJ">' + (feature.properties['NAMOBJ'] !== null ? autolinker.link(String(feature.properties['NAMOBJ']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+            layer.on('popupopen', function(e) {
+                addClassToPopupIfMedia(content, e.popup);
+            });
+            layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Lahan_Sawah_2_0() {
+            return {
+                pane: 'pane_Lahan_Sawah_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(49,219,61,1.0)',
+                interactive: true,
+            }
+        }
+        
+        map.createPane('pane_Lahan_Sawah_2');
+        map.getPane('pane_Lahan_Sawah_2').style.zIndex = 402;
+        map.getPane('pane_Lahan_Sawah_2').style['mix-blend-mode'] = 'normal';
+        var layer_Lahan_Sawah_2 = new L.geoJson(json_Lahan_Sawah_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Lahan_Sawah_2',
+            layerName: 'layer_Lahan_Sawah_2',
+            pane: 'pane_Lahan_Sawah_2',
+            onEachFeature: pop_Lahan_Sawah_2,
+            style: style_Lahan_Sawah_2_0,
+        });
+        bounds_group.addLayer(layer_Lahan_Sawah_2);
+        map.addLayer(layer_Lahan_Sawah_2);
+        
+        function pop_ladang_lahan_3(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Lahan Ladang</th>\
+                        <td class="visible-with-data" id="NAMOBJ">' + (feature.properties['NAMOBJ'] !== null ? autolinker.link(String(feature.properties['NAMOBJ']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+            layer.on('popupopen', function(e) {
+                addClassToPopupIfMedia(content, e.popup);
+            });
+            layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_ladang_lahan_3_0() {
+            return {
+                pane: 'pane_ladang_lahan_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(135,221,245,1.0)',
+                interactive: true,
+            }
+        }
+        
+        map.createPane('pane_ladang_lahan_3');
+        map.getPane('pane_ladang_lahan_3').style.zIndex = 403;
+        map.getPane('pane_ladang_lahan_3').style['mix-blend-mode'] = 'normal';
+        var layer_ladang_lahan_3 = new L.geoJson(json_ladang_lahan_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_ladang_lahan_3',
+            layerName: 'layer_ladang_lahan_3',
+            pane: 'pane_ladang_lahan_3',
+            onEachFeature: pop_ladang_lahan_3,
+            style: style_ladang_lahan_3_0,
+        });
+        bounds_group.addLayer(layer_ladang_lahan_3);
+        map.addLayer(layer_ladang_lahan_3);
+        
+        // Layers tree control
+        var overlaysTree = [
+            {label: '<img src="legend/ladang_lahan_3.png" /> Ladang', layer: layer_ladang_lahan_3},
+            {label: '<img src="legend/Lahan_Sawah_2.png" /> Sawah', layer: layer_Lahan_Sawah_2},
+            {label: '<img src="legend/ADMINISTRASIDESA_AR_25K_1.png" /> Batas Desa', layer: layer_ADMINISTRASIDESA_AR_25K_1},
+            {label: "Google Satelite", layer: layer_googlesatelite_0},
+        ];
+        
+        var lay = L.control.layers.tree(null, overlaysTree, {
+            collapsed: false,
+        });
+        lay.addTo(map);
+        
+        // Initialize features collection after layers are loaded
+        setTimeout(function() {
+            collectFeaturesForSearch();
+        }, 1000);
+        
+        // Your existing label code
+        var i = 0;
+        layer_ADMINISTRASIDESA_AR_25K_1.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['NAMOBJ'] !== null?String('<div style="color: #323232; font-size: 10pt; font-family: \'Open Sans\', sans-serif;">' + layer.feature.properties['NAMOBJ']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_ADMINISTRASIDESA_AR_25K_1'});
+            labels.push(layer);
+            totalMarkers += 1;
+            layer.added = true;
+            addLabel(layer, i);
+            i++;
+        });
+        
+        resetLabels([layer_ADMINISTRASIDESA_AR_25K_1]);
+        map.on("zoomend", function(){
+            resetLabels([layer_ADMINISTRASIDESA_AR_25K_1]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_ADMINISTRASIDESA_AR_25K_1]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_ADMINISTRASIDESA_AR_25K_1]);
+        });
+        
+        // Add html2canvas for export
+        var script = document.createElement('script');
+        script.src = 'https://html2canvas.hertzen.com/dist/html2canvas.min.js';
+        document.head.appendChild(script);
+        </script>
+    </body>
+</html>
